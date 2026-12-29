@@ -1,0 +1,514 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#F2EFE7">
+<title>千亿分之一 · 纸感拟物抽卡页模板</title>
+<!--
+  配方 02 · 纸感拟物抽卡体验（源自 100bcards.com 的设计语言拆解）
+  ─────────────────────────────────────────────
+  怎么用：
+  1. 换品牌只改三处：:root 的 token、<h1> 与副标题、卡包 .pack-name 与卡面文案。
+  2. 卡包是纯 CSS 画的（压边锯齿 / 封口高光 / 星球 / 底部投影），没有图片，改 --indigo-* 就换包装色。
+  3. 交互动效只有一条时间轴：点击 → 包体轻微蓄力 → 封口飞走 → 卡片弹出 → 高光扫过。
+  4. 卡面为「按同一材质语言补的占位设计」，不是原站卡面；换成自己的卡图时保持纸底 + 金色细线即可。
+  5. prefers-reduced-motion：跳过全部动效，直接出卡。
+-->
+<style>
+/* ═══════════ 1. TOKENS ═══════════ */
+:root{
+  --paper:#F2F1EB;
+  --paper-hi:#FCFBF8;
+  --paper-lo:#E6E4DB;
+  --ink:#17161C;
+  --ink-2:#57525F;
+  --muted:#8B8592;
+
+  --gold-1:#F7E4B8;
+  --gold-2:#DCAF5C;
+  --gold-3:#A9741F;
+  --gold-grad:linear-gradient(100deg,#F7E6BE 0%,#E2B96C 26%,#C08A2E 52%,#8F5E14 68%,#E8CC93 100%);
+
+  --indigo-0:#0D1130;
+  --indigo-1:#1B1B4B;
+  --indigo-2:#2B2A63;
+  --blue:#4E93E8;
+  --teal:#3FBFA0;
+
+  --shadow-floor:0 26px 40px -26px rgba(32,26,14,.45);
+  --radius-card:18px;
+  --ease:cubic-bezier(.2,.8,.2,1);
+  --ease-out:cubic-bezier(.16,1,.3,1);
+
+  --font:"PingFang SC","Hiragino Sans GB","Microsoft YaHei",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+  --font-mono:"SF Mono",ui-monospace,"Cascadia Code",Consolas,monospace;
+}
+
+/* ═══════════ 2. 纸面 ═══════════ */
+*,*::before,*::after{box-sizing:border-box}
+html,body{height:100%}
+body{
+  margin:0;font-family:var(--font);color:var(--ink);
+  background:
+    radial-gradient(120% 85% at 50% -10%,var(--paper-hi) 0%,var(--paper) 42%,var(--paper-lo) 100%);
+  -webkit-font-smoothing:antialiased;overflow:hidden;
+}
+/* 印刷网格：只在中段可见，四周淡出 */
+.paper-grid{
+  position:fixed;inset:0;pointer-events:none;z-index:0;
+  background-image:
+    linear-gradient(rgba(23,22,28,.05) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(23,22,28,.05) 1px,transparent 1px);
+  background-size:56px 56px;
+  -webkit-mask-image:radial-gradient(75% 70% at 50% 48%,#000 0%,rgba(0,0,0,.55) 55%,transparent 88%);
+  mask-image:radial-gradient(75% 70% at 50% 48%,#000 0%,rgba(0,0,0,.55) 55%,transparent 88%);
+}
+/* 纸纹：极轻的噪点，靠 SVG 湍流生成 */
+.paper-grain{
+  position:fixed;inset:0;pointer-events:none;z-index:0;opacity:.5;mix-blend-mode:multiply;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)' opacity='.055'/%3E%3C/svg%3E");
+}
+/* 顶部与四角的暗角，让纸"有厚度" */
+.vignette{
+  position:fixed;inset:0;pointer-events:none;z-index:0;
+  background:radial-gradient(120% 100% at 50% 40%,transparent 55%,rgba(60,48,28,.10) 100%);
+}
+
+/* ═══════════ 3. 版式：标题在上，舞台在中 ═══════════ */
+.stage-wrap{
+  position:relative;z-index:1;min-height:100svh;
+  display:flex;flex-direction:column;align-items:center;
+  padding:clamp(28px,6vh,64px) 20px 96px;
+}
+.head{text-align:center;margin-bottom:clamp(16px,3vh,32px)}
+.head h1{
+  margin:0;font-size:clamp(38px,6.2vw,84px);font-weight:900;line-height:1.02;letter-spacing:-.02em;
+}
+.head h1 .gold{
+  background:var(--gold-grad);-webkit-background-clip:text;background-clip:text;color:transparent;
+  /* 金属字的暗边，让渐变不"飘" */
+  filter:drop-shadow(0 1px 0 rgba(255,255,255,.65)) drop-shadow(0 3px 6px rgba(120,86,20,.22));
+  text-shadow:0 -1px 0 rgba(255,255,255,.25);
+}
+.head p{
+  margin:14px 0 0;font-size:clamp(12.5px,1.15vw,14.5px);letter-spacing:.06em;color:var(--muted);font-weight:500;
+}
+
+/* ═══════════ 4. 卡包（纯 CSS） ═══════════ */
+.stage{
+  position:relative;flex:1;width:100%;max-width:760px;
+  display:grid;place-items:center;perspective:1200px;
+}
+.pack{
+  position:relative;width:clamp(196px,23vw,260px);aspect-ratio:196/300;
+  cursor:pointer;transform-style:preserve-3d;
+  transition:transform .6s var(--ease),filter .6s ease;
+  filter:drop-shadow(0 18px 30px rgba(30,24,10,.18));
+  animation:float 6s ease-in-out infinite;
+  z-index:3;
+}
+.pack:hover{transform:translateY(-6px) rotate(-.6deg)}
+.pack:active{transform:translateY(-2px) scale(.99)}
+@keyframes float{0%,100%{translate:0 0}50%{translate:0 -8px}}
+
+/* 上下压边：竖向细纹 = 铝箔封口的锯齿感 */
+.crimp{
+  position:absolute;left:-3px;right:-3px;height:16px;
+  background:repeating-linear-gradient(90deg,#101338 0 4px,#42428A 4px 9px);
+  border-radius:3px;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.16),0 1px 2px rgba(10,10,30,.35);
+  z-index:4;
+}
+.crimp.top{top:-7px}
+.crimp.bottom{bottom:-7px}
+.crimp.top::after{
+  content:"";position:absolute;left:8%;right:8%;bottom:-2px;height:3px;border-radius:3px;
+  background:linear-gradient(90deg,transparent,rgba(255,255,255,.5),transparent);opacity:.7;
+}
+
+.pack-body{
+  position:absolute;inset:8px 0;
+  border-radius:12px;
+  background:
+    radial-gradient(120% 65% at 50% -6%,rgba(126,146,255,.45),transparent 58%),
+    radial-gradient(80% 50% at 50% 108%,rgba(6,8,30,.9),transparent 62%),
+    linear-gradient(165deg,var(--indigo-2) 0%,var(--indigo-1) 46%,var(--indigo-0) 100%);
+  box-shadow:
+    inset 0 0 0 1px rgba(255,255,255,.10),
+    inset 0 24px 40px -30px rgba(255,255,255,.55),
+    inset 0 -30px 50px -30px rgba(0,0,0,.7);
+  overflow:hidden;
+}
+/* 斜向高光：塑料膜的反光 */
+.pack-body::before{
+  content:"";position:absolute;inset:-40% -20%;
+  background:linear-gradient(104deg,transparent 36%,rgba(255,255,255,.20) 45%,rgba(255,255,255,.03) 54%,transparent 63%);
+  transform:translateX(-18%);
+}
+/* 顶部封口压痕 */
+.pack-body::after{
+  content:"";position:absolute;left:0;right:0;top:26px;height:1px;
+  background:linear-gradient(90deg,transparent,rgba(255,255,255,.28),transparent);
+}
+
+.planet{
+  position:absolute;left:50%;top:44%;width:46%;aspect-ratio:1;translate:-50% -50%;
+  border-radius:50%;
+  background:
+    radial-gradient(circle at 32% 28%,#B9E4FF 0%,#6FB6FF 26%,#2E7BE0 52%,#123A85 78%,#0A2455 100%);
+  box-shadow:
+    inset -10px -12px 26px rgba(0,10,40,.55),
+    inset 8px 8px 18px rgba(180,230,255,.25),
+    0 0 34px rgba(78,147,232,.45);
+}
+/* 大陆：两块模糊色斑，够用就行 */
+.planet::before{
+  content:"";position:absolute;inset:0;border-radius:50%;
+  background:
+    radial-gradient(22% 15% at 60% 30%,rgba(86,204,158,.9),transparent 68%),
+    radial-gradient(15% 11% at 74% 44%,rgba(70,186,146,.7),transparent 70%),
+    radial-gradient(19% 13% at 38% 56%,rgba(124,214,168,.65),transparent 70%),
+    radial-gradient(13% 9% at 58% 72%,rgba(214,232,190,.4),transparent 72%),
+    radial-gradient(10% 7% at 30% 38%,rgba(96,200,160,.45),transparent 72%);
+  filter:blur(2.5px);
+}
+/* 边缘光：从左上打过来的一圈冷白 */
+.planet::after{
+  content:"";position:absolute;inset:0;border-radius:50%;
+  background:radial-gradient(circle at 30% 24%,rgba(220,245,255,.55),transparent 42%);
+  mix-blend-mode:screen;
+}
+
+.star{position:absolute;width:2px;height:2px;border-radius:50%;background:#fff;opacity:.85}
+.star.s1{left:24%;top:22%;box-shadow:0 0 6px #fff}
+.star.s2{right:22%;top:30%;width:1.5px;height:1.5px;opacity:.6}
+.star.s3{left:30%;bottom:30%;width:1.5px;height:1.5px;opacity:.5}
+.star.s4{right:28%;bottom:24%;box-shadow:0 0 6px #fff}
+.star.s5{left:62%;top:16%;width:1.5px;height:1.5px;opacity:.5}
+.star.s6{right:16%;bottom:38%;width:1.5px;height:1.5px;opacity:.45}
+
+.pack-name{
+  position:absolute;left:0;right:0;bottom:26%;text-align:center;
+  font-size:clamp(18px,1.9vw,24px);font-weight:900;letter-spacing:.14em;color:#fff;
+  text-shadow:0 1px 0 rgba(0,0,0,.35),0 0 18px rgba(120,160,255,.55);
+}
+.pack-icons{
+  position:absolute;left:50%;bottom:16%;translate:-50% 0;display:flex;gap:5px;
+}
+.pack-icons i{
+  width:14px;height:11px;border-radius:2px;
+  background:linear-gradient(150deg,#F2D08A,#C08A2E);
+  box-shadow:0 1px 2px rgba(0,0,0,.4);
+}
+.pack-icons i:nth-child(2){background:linear-gradient(150deg,#9FB6FF,#5C6FE0)}
+.pack-icons i:nth-child(3){background:linear-gradient(150deg,#8BE1C6,#2E9C7E)}
+
+.pack-count{
+  position:absolute;right:-12px;bottom:17%;
+  display:inline-flex;align-items:center;justify-content:center;
+  min-width:40px;height:22px;padding:0 8px;border-radius:11px;
+  background:var(--indigo-0);color:#E9E7FF;
+  font-family:var(--font-mono);font-size:12px;font-weight:700;letter-spacing:.02em;
+  box-shadow:0 4px 10px -4px rgba(10,12,40,.8),inset 0 1px 0 rgba(255,255,255,.18);
+  z-index:5;
+}
+
+/* 落地投影：拟物的锚点，没有它包会"飘" */
+.pack-holder{position:relative;display:grid;place-items:center;z-index:3}
+.floor-shadow{
+  position:absolute;left:50%;bottom:-30px;width:118%;height:24px;translate:-50% 0;
+  background:radial-gradient(50% 50% at 50% 50%,rgba(46,36,18,.42),rgba(46,36,18,0) 72%);
+  filter:blur(9px);transition:opacity .5s ease,transform .5s var(--ease);z-index:1;
+}
+
+/* ═══════════ 5. 卡片 ═══════════ */
+.card{
+  position:absolute;top:50%;left:50%;translate:-50% -50%;
+  width:clamp(212px,25vw,276px);aspect-ratio:5/7;
+  opacity:0;transform:translateY(40px) scale(.9) rotateX(10deg);
+  transition:opacity .5s ease,transform .9s var(--ease-out);
+  z-index:2;pointer-events:none;
+}
+.card .card-face{
+  position:absolute;inset:0;border-radius:var(--radius-card);
+  background:
+    radial-gradient(120% 90% at 50% 0%,#FFFDF7 0%,#F7F2E6 46%,#EDE6D6 100%);
+  box-shadow:
+    0 0 0 1px rgba(176,124,37,.28),
+    inset 0 0 0 5px rgba(255,255,255,.65),
+    inset 0 0 0 6px rgba(176,124,37,.18),
+    0 26px 50px -24px rgba(48,36,14,.45);
+  overflow:hidden;
+}
+/* 卡面斜向高光，随状态扫过 */
+.card .card-face::after{
+  content:"";position:absolute;top:-60%;bottom:-60%;width:60%;
+  background:linear-gradient(100deg,transparent,rgba(255,255,255,.75),transparent);
+  transform:translateX(-140%) rotate(8deg);opacity:0;
+}
+.card.revealed .card-face::after{animation:shine 1.1s .35s var(--ease) 1}
+@keyframes shine{0%{opacity:0;transform:translateX(-140%) rotate(8deg)}30%{opacity:.9}100%{opacity:0;transform:translateX(240%) rotate(8deg)}}
+
+.card-head{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:14px 16px 0;font-family:var(--font-mono);font-size:9.5px;letter-spacing:.04em;color:#9A8C6E;
+}
+.rarity{
+  font-family:var(--font);font-size:10px;font-weight:700;letter-spacing:.08em;color:#8A6A2A;
+  padding:3px 8px;border-radius:999px;background:linear-gradient(180deg,#F6E6C4,#EAD3A3);
+  box-shadow:inset 0 0 0 1px rgba(176,124,37,.25);
+}
+.portrait{
+  position:relative;width:46%;aspect-ratio:1;margin:6px auto 0;border-radius:50%;
+  background:
+    radial-gradient(circle at 50% 34%,#D9CDB6 0%,#C3B498 42%,#A8997B 100%);
+  box-shadow:inset 0 0 0 1px rgba(120,96,52,.3),inset 0 -14px 24px rgba(90,70,34,.18),0 8px 18px -12px rgba(60,44,16,.5);
+  overflow:hidden;
+}
+/* 肖像占位：一个极简剪影，真卡换 <img> */
+.portrait::before{
+  content:"";position:absolute;left:50%;bottom:-12%;width:58%;aspect-ratio:1/.9;translate:-50% 0;
+  border-radius:50% 50% 40% 40%;
+  background:linear-gradient(180deg,rgba(92,76,48,.55),rgba(92,76,48,.75));
+}
+.portrait::after{
+  content:"";position:absolute;left:50%;top:27%;width:27%;aspect-ratio:1;translate:-50% 0;border-radius:50%;
+  background:rgba(92,76,48,.7);
+}
+.card-name{
+  margin:12px 0 4px;text-align:center;font-size:clamp(17px,1.7vw,21px);font-weight:900;letter-spacing:.04em;
+}
+.card-life{margin:0;text-align:center;font-size:11px;letter-spacing:.03em;color:#8A7F6B}
+.card-rule{
+  width:34%;height:1px;margin:12px auto;background:linear-gradient(90deg,transparent,rgba(176,124,37,.55),transparent);
+}
+.card-note{
+  margin:0;padding:0 18px;text-align:center;font-size:11.5px;line-height:1.75;color:#6E6453;
+}
+.card-no{
+  position:absolute;left:0;right:0;bottom:12px;text-align:center;
+  font-family:var(--font-mono);font-size:8.5px;letter-spacing:.14em;color:#B3A88F;
+}
+
+/* ═══════════ 6. 底栏微 UI ═══════════ */
+.micro{
+  position:fixed;left:0;right:0;bottom:20px;z-index:10;
+  display:flex;align-items:center;justify-content:center;gap:10px;
+}
+.pill{
+  display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 12px;border-radius:999px;
+  background:rgba(255,255,255,.55);border:1px solid rgba(23,22,28,.10);
+  color:var(--muted);font-size:11.5px;letter-spacing:.04em;
+  box-shadow:0 1px 0 rgba(255,255,255,.8) inset,0 6px 14px -10px rgba(40,30,10,.4);
+  cursor:pointer;transition:color .2s,border-color .2s,background .2s;
+}
+.pill:hover{color:var(--ink-2);border-color:rgba(23,22,28,.2);background:rgba(255,255,255,.8)}
+.pill svg{width:13px;height:13px}
+
+/* 抽完后的"再抽一包" */
+.again{
+  position:absolute;left:50%;bottom:-54px;translate:-50% 0;z-index:2;
+  height:36px;padding:0 18px;font-size:13px;color:var(--ink-2);
+  background:rgba(255,255,255,.72);border-color:rgba(23,22,28,.14);
+  box-shadow:0 1px 0 rgba(255,255,255,.9) inset,0 10px 22px -16px rgba(40,30,10,.55);
+  visibility:hidden;opacity:0;pointer-events:none;transition:opacity .4s ease .2s,transform .4s var(--ease),visibility .4s;
+  transform:translateY(6px);
+}
+.again.show{visibility:visible;opacity:1;pointer-events:auto;transform:none}
+
+/* ═══════════ 7. 开包时间轴 ═══════════ */
+.pack.opening{animation:charge .28s var(--ease) both;pointer-events:none}
+@keyframes charge{
+  0%{transform:translateY(-6px) scale(1)}
+  55%{transform:translateY(4px) scale(1.03,.95)}
+  100%{transform:translateY(-12px) scale(.98,1.04)}
+}
+.pack.opening .crimp.top{animation:tear .55s var(--ease) .05s both}
+@keyframes tear{
+  0%{opacity:1}
+  60%{opacity:.55}
+  to{transform:translate(-34px,-200px) rotate(-32deg);opacity:0}
+}
+.pack.opening .pack-body{animation:burst .6s var(--ease) .18s both}
+@keyframes burst{
+  0%{transform:scale(1);opacity:1}
+  40%{transform:scale(1.06);opacity:1;filter:brightness(1.35)}
+  100%{transform:scale(.86);opacity:0;filter:brightness(1.6)}
+}
+.pack.opening .crimp.bottom{animation:fall .45s var(--ease) .16s both}
+@keyframes fall{
+  0%{opacity:1}
+  50%{opacity:.5}
+  to{transform:translateY(54px) rotate(8deg);opacity:0}
+}
+.pack.opening .pack-count{animation:fall .5s var(--ease) .1s both}
+.pack.gone{opacity:0;pointer-events:none;transition:opacity .2s}
+
+/* 光爆：开包瞬间的一圈亮环 */
+.flash{
+  position:absolute;left:50%;top:50%;width:10px;height:10px;translate:-50% -50%;border-radius:50%;
+  pointer-events:none;opacity:0;z-index:4;
+  background:radial-gradient(circle,rgba(255,250,235,.95),rgba(255,245,220,.35) 45%,transparent 70%);
+}
+.flash.go{animation:flash .75s var(--ease-out) both}
+@keyframes flash{
+  0%{opacity:.95;transform:scale(1)}
+  100%{opacity:0;transform:scale(44)}
+}
+
+.card.show{opacity:1;transform:none;pointer-events:auto}
+.stage-wrap.has-card .floor-shadow{opacity:0}
+
+/* 指针倾斜（桌面端加一点实体感） */
+.card.tilt{transition:transform .18s ease-out}
+.card.tilt .card-face{box-shadow:0 0 0 1px rgba(176,124,37,.28),inset 0 0 0 5px rgba(255,255,255,.65),inset 0 0 0 6px rgba(176,124,37,.18),0 34px 60px -28px rgba(48,36,14,.5)}
+
+/* ═══════════ 8. 响应式 ═══════════ */
+@media (max-height:720px){
+  .head h1{font-size:clamp(32px,5vw,56px)}
+  .head p{margin-top:8px}
+  .stage-wrap{padding-top:20px}
+}
+@media (max-width:520px){
+  .pack{width:190px}
+  .card{width:206px}
+  .head p{font-size:12px}
+}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+  .pack{animation:none}
+}
+</style>
+</head>
+<body>
+<div class="paper-grid" aria-hidden="true"></div>
+<div class="paper-grain" aria-hidden="true"></div>
+<div class="vignette" aria-hidden="true"></div>
+
+<div class="stage-wrap" id="wrap">
+  <header class="head">
+    <h1><span class="gold">千亿分之一</span></h1>
+    <p>从地球历史上出现过的所有人里，抽一个。</p>
+  </header>
+
+  <div class="stage">
+    <div class="flash" id="flash" aria-hidden="true"></div>
+
+    <!-- 卡片：先藏在包后面 -->
+    <article class="card" id="card" aria-hidden="true">
+      <div class="card-face">
+        <div class="card-head"><span>NO. 000 000 042 117</span><span class="rarity">青铜时代</span></div>
+        <div class="portrait"></div>
+        <h3 class="card-name">无名氏</h3>
+        <p class="card-life">约公元前 2600 年 · 两河流域</p>
+        <div class="card-rule"></div>
+        <p class="card-note">一个没有留下名字的人。<br>他种过麦子，见过河流泛滥，然后消失了。</p>
+        <div class="card-no">1 / 100,000,000,000</div>
+      </div>
+      <button class="pill again" id="again">再抽一包</button>
+    </article>
+
+    <!-- 卡包：纯 CSS 拟物 -->
+    <div class="pack-holder">
+    <div class="floor-shadow" id="floor"></div>
+    <div class="pack" id="pack" role="button" tabindex="0" aria-label="打开基础包，共 10 张">
+      <div class="crimp top"></div>
+      <div class="pack-body">
+        <span class="star s1"></span><span class="star s2"></span>
+        <span class="star s3"></span><span class="star s4"></span>
+        <span class="star s5"></span><span class="star s6"></span>
+        <div class="planet"></div>
+        <div class="pack-name">基础包</div>
+        <div class="pack-icons"><i></i><i></i><i></i></div>
+      </div>
+      <div class="crimp bottom"></div>
+      <div class="pack-count">×10</div>
+    </div>
+    </div>
+
+  </div>
+</div>
+
+<div class="micro">
+  <button class="pill" type="button">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><circle cx="12" cy="8" r=".9" fill="currentColor" stroke="none"/></svg>
+    怎么玩
+  </button>
+  <button class="pill" type="button">简体中文</button>
+</div>
+
+<script>
+(function(){
+  var pack = document.getElementById('pack');
+  var card = document.getElementById('card');
+  var flash = document.getElementById('flash');
+  var again = document.getElementById('again');
+  var wrap = document.getElementById('wrap');
+  var reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var busy = false;
+
+  function open(){
+    if (busy) return;
+    busy = true;
+    if (reduced) { finish(); return; }
+
+    pack.classList.add('opening');
+    setTimeout(function(){ flash.classList.add('go'); }, 260);
+    setTimeout(function(){
+      pack.classList.add('gone');
+      card.classList.add('show');
+      wrap.classList.add('has-card');
+    }, 520);
+    setTimeout(function(){
+      card.classList.add('revealed');
+      card.setAttribute('aria-hidden','false');
+      again.classList.add('show');
+      busy = false;
+    }, 900);
+  }
+
+  function finish(){
+    pack.classList.add('gone');
+    card.classList.add('show','revealed');
+    wrap.classList.add('has-card');
+    card.setAttribute('aria-hidden','false');
+    again.classList.add('show');
+    busy = false;
+  }
+
+  function reset(){
+    pack.classList.remove('opening','gone');
+    card.classList.remove('show','revealed','tilt');
+    flash.classList.remove('go');
+    again.classList.remove('show');
+    wrap.classList.remove('has-card');
+    card.setAttribute('aria-hidden','true');
+    card.style.transform = '';
+    busy = false;
+  }
+
+  pack.addEventListener('click', open);
+  pack.addEventListener('keydown', function(e){
+    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(); }
+  });
+  again.addEventListener('click', reset);
+
+  /* 卡面随指针轻倾：桌面端才有，触屏与降级模式跳过 */
+  var stage = card.parentElement;
+  stage.addEventListener('pointermove', function(e){
+    if (reduced || !card.classList.contains('show') || e.pointerType === 'touch') return;
+    var r = stage.getBoundingClientRect();
+    var x = (e.clientX - r.left) / r.width - .5;
+    var y = (e.clientY - r.top) / r.height - .5;
+    card.classList.add('tilt');
+    card.style.transform = 'rotateY(' + (x * 7).toFixed(2) + 'deg) rotateX(' + (-y * 7).toFixed(2) + 'deg)';
+  });
+  stage.addEventListener('pointerleave', function(){
+    card.classList.remove('tilt');
+    card.style.transform = '';
+  });
+})();
+</script>
+</body>
+</html>

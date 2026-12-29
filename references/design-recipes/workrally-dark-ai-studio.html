@@ -1,0 +1,461 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#060606">
+<title>深色 AI 创作台 · WorkRally 配方模板</title>
+<!--
+  配方 03 · 深色 AI 创作台（源自 workrally.qq.com 的设计语言拆解）
+  ─────────────────────────────────────────────
+  怎么用：
+  1. 换品牌只改三处：:root 的 --bg/--surface、hero 的标题与副标、卡片文案与 .media 背景。
+  2. 品牌色是无彩色（#fff / #000）；唯一彩色只给「超能」按钮的 青→紫→珊瑚 渐变条。
+  3. 层级不靠阴影，靠 rgba(255,255,255,.04~.22) + 1px 内描边。
+  4. 主操作是 148×52 的玻璃胶囊（顶部内高光 + 1px 内描边 + 径向受光）。
+  5. 动效只有一条时间轴：轮播切换 + 短横线指示器宽度过渡；prefers-reduced-motion 全关。
+-->
+<style>
+/* ═══════════ 1. TOKENS（实测值） ═══════════ */
+:root{
+  --bg:#060606;
+  --surface:#1a1a1a;
+  --surface-2:#1b1c21;
+  --surface-3:#2b2d36;
+
+  --w4:rgba(255,255,255,.04);
+  --w6:rgba(255,255,255,.06);
+  --w8:rgba(255,255,255,.08);
+  --w12:rgba(255,255,255,.12);
+  --w16:rgba(255,255,255,.16);
+  --w22:rgba(255,255,255,.22);
+
+  --text:#fff;
+  --text-2:rgba(255,255,255,.66);
+  --text-3:rgba(255,255,255,.35);
+  --text-4:#818598;
+
+  --line:rgba(255,255,255,.08);
+  --line-2:rgba(255,255,255,.06);
+
+  --brand:#fff;
+  --brand-ink:#000;
+  --super-grad:linear-gradient(90deg,#00fcf2 0%,#00fcf2 10%,#7f53ff 50%,#ff7378 90%,#ff7378 100%);
+
+  --r-card:14px;
+  --r-box:8px;
+  --r-pill:999px;
+
+  --sans:"PingFang SC","Microsoft YaHei","Arial Regular",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+  --num:"DIN Alternate","DIN Medium",var(--sans);
+  --ease:cubic-bezier(.2,.8,.2,1);
+}
+
+/* ═══════════ 2. BASE ═══════════ */
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{
+  background:var(--bg);color:var(--text);font-family:var(--sans);font-size:13px;line-height:1.5;
+  -webkit-font-smoothing:antialiased;overflow-x:hidden;
+}
+a{color:inherit;text-decoration:none}
+button{font-family:inherit;cursor:pointer}
+::selection{background:rgba(127,83,255,.45)}
+
+/* ═══════════ 3. 顶栏（48px，透明） ═══════════ */
+.top{
+  height:48px;display:flex;align-items:center;gap:26px;padding:0 32px;
+  position:sticky;top:0;z-index:20;background:rgba(6,6,6,.72);backdrop-filter:blur(10px);
+}
+.logo{display:flex;align-items:center;gap:8px;font-weight:700;font-size:15px;letter-spacing:.02em}
+.logo i{width:18px;height:18px;border-radius:5px;background:var(--super-grad);display:block}
+.top nav{display:flex;gap:22px;font-size:12px;color:var(--text-2)}
+.top nav a{display:flex;align-items:center;gap:5px;transition:color .15s}
+.top nav a:hover{color:#fff}
+.top .new{font-size:9px;font-weight:700;padding:1px 5px;border-radius:999px;background:var(--super-grad);color:#060606;letter-spacing:.04em}
+.top .sp{flex:1}
+.top .ic{width:30px;height:30px;border-radius:8px;display:grid;place-items:center;color:var(--text-2);font-size:14px}
+.top .ic:hover{background:var(--w8);color:#fff}
+.btn-white{height:32px;padding:0 16px;border-radius:999px;background:#fff;color:#000;font:600 12px/1 var(--sans);border:0;transition:background .15s}
+.btn-white:hover{background:#e6e6e6}
+
+/* ═══════════ 4. HERO · 滚动大屏（实测：stage 371px / 中卡 866×371 圆角 22 / 侧卡露出 287 / 指示条 16×4→40×4 / fill 6.5s） ═══════════ */
+.hero{position:relative;padding:80px 0 0;overflow:hidden}
+.hero::before{ /* 极淡光晕，给大屏一点纵深 */
+  content:"";position:absolute;inset:0;pointer-events:none;
+  background:
+    radial-gradient(60% 50% at 50% 10%, rgba(255,255,255,.05), transparent 70%),
+    radial-gradient(40% 40% at 85% 80%, rgba(127,83,255,.06), transparent 70%);
+}
+.stage{position:relative;height:371px;overflow:visible;z-index:1}
+.viewport{position:absolute;inset:0;overflow:hidden}
+.track{display:flex;gap:18px;height:100%;will-change:transform;transition:transform .65s cubic-bezier(.22,1,.36,1)}
+.slide{
+  position:relative;flex:0 0 866px;height:100%;border-radius:22px;overflow:hidden;
+  background:#0d0f14;box-shadow:0 18px 50px rgba(0,0,0,.5);
+  transition:opacity .5s var(--ease),transform .65s cubic-bezier(.22,1,.36,1);
+  opacity:.42;transform:scale(.965);cursor:pointer;
+}
+.slide.on{opacity:1;transform:scale(1)}
+/* 大卡背景：换成自己的图/视频时，把 .bg 的 background 替换为 url(...) 或塞 <video> 即可 */
+.slide .bg{position:absolute;inset:0;background-size:cover;background-position:center;transform:scale(1.03)}
+.slide .scrim{position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,0) 32%,rgba(0,0,0,.5) 72%,rgba(0,0,0,.72) 100%)}
+.bg1{background:radial-gradient(80% 120% at 70% 20%,#0f6b4a,#06241c 60%,#040d0b 100%)}
+.bg2{background:radial-gradient(80% 120% at 30% 25%,#5a2a6b,#1c0f26 62%,#08060c 100%)}
+.bg3{background:radial-gradient(80% 120% at 65% 70%,#7a4a1c,#23150a 62%,#0a0704 100%)}
+.bg4{background:radial-gradient(80% 120% at 35% 30%,#1c4f6b,#0a1a24 62%,#05090c 100%)}
+.bg5{background:radial-gradient(80% 120% at 70% 60%,#3a5a2a,#101a0c 62%,#070a05 100%)}
+.slide .words{
+  position:absolute;left:50%;bottom:58px;transform:translateX(-50%);
+  width:calc(100% - 96px);max-width:960px;text-align:center;z-index:2;
+}
+.slide .kicker{display:inline-block;font-size:11px;font-weight:700;letter-spacing:.12em;color:rgba(255,255,255,.7);margin-bottom:10px;padding:2px 9px;border-radius:999px;background:rgba(255,255,255,.1);box-shadow:inset 0 0 0 1px rgba(255,255,255,.14)}
+.slide h2{margin:0;font-size:clamp(26px,2.5vw,38px);font-weight:700;line-height:1.15;letter-spacing:-.03em;color:#fff;text-shadow:0 2px 24px rgba(0,0,0,.3)}
+.slide p{margin:10px 0 0;font-size:clamp(13px,1.08vw,15.5px);line-height:1.45;color:rgba(255,255,255,.72)}
+.cta{
+  position:absolute;left:50%;bottom:-26px;transform:translateX(-50%);z-index:3;
+  height:52px;padding:0 31px 0 27px;border:0;border-radius:999px;
+  display:inline-flex;align-items:center;gap:9px;color:#fff;font:600 16px/1 var(--sans);
+  background:radial-gradient(130% 110% at 50% 0,rgba(255,255,255,.13),rgba(0,0,0,0) 70%),rgba(255,255,255,.08);
+  backdrop-filter:blur(20px) saturate(1.8);-webkit-backdrop-filter:blur(20px) saturate(1.8);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.14),inset 0 0 0 1px rgba(255,255,255,.06),0 0 20px rgba(255,255,255,.07);
+  transition:background .18s var(--ease),transform .12s var(--ease);
+}
+.cta:hover{background:radial-gradient(130% 110% at 50% 0,rgba(255,255,255,.20),rgba(0,0,0,0) 70%),rgba(255,255,255,.12)}
+.cta:active{transform:translateX(-50%) scale(.97)}
+.cta .play{font-size:11px}
+/* 左右切换箭头：覆盖侧卡区域，hover 才显形（实测 16×32 / opacity 0→.5→1 / translate ±3px） */
+.nav{
+  position:absolute;top:0;bottom:0;width:287px;z-index:4;display:grid;place-items:center;
+  background:none;border:0;color:#fff;cursor:pointer;padding:0;
+}
+.nav.prev{left:0}
+.nav.next{right:0}
+.nav svg{width:16px;height:32px;opacity:0;filter:drop-shadow(0 1px 8px rgba(0,0,0,.55));transition:opacity .2s,translate .26s cubic-bezier(.23,1,.32,1)}
+.stage:hover .nav svg{opacity:.5}
+.nav:hover svg{opacity:1}
+.nav.prev:hover svg{translate:-3px 0}
+.nav.next:hover svg{translate:3px 0}
+.nav:active svg{scale:.92}
+.nav:focus-visible{outline:none}
+.nav:focus-visible svg{opacity:1}
+/* 指示条：16×4 圆角 4，当前项 40×4，白色 fill 3.5s linear 走完切下一张（原站 6.5s，模板提速；改时长同时改 JS 的 DUR） */
+.bars{display:flex;justify-content:center;height:24px;margin-top:max(30px,min(4vh,40px));position:relative;z-index:1}
+/* CTA 骑在 stage 下沿，stage 不裁剪以便 CTA 露出；.viewport 负责裁剪侧卡 */
+.hero .cta{bottom:-26px}
+.bar-btn{height:24px;padding:0 3px;display:grid;place-items:center;background:none;border:0;cursor:pointer}
+.bar-btn:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.bar{display:block;position:relative;overflow:hidden;width:16px;height:4px;border-radius:4px;background:rgba(255,255,255,.22);transition:width .4s cubic-bezier(.22,1,.36,1),background .2s}
+.bar-btn:hover .bar{background:rgba(255,255,255,.35)}
+.bar-btn.on .bar{width:40px;background:rgba(255,255,255,.22)}
+.fill{position:absolute;inset:0;border-radius:inherit;background:#fff;transform-origin:0 50%;transform:scaleX(0)}
+.bar-btn.on .fill{animation:barfill 3.5s linear forwards}
+.stage.paused ~ .bars .fill,.paused .fill{animation-play-state:paused}
+@keyframes barfill{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+
+/* ═══════════ 5. CHIP 行（32px 胶囊） ═══════════ */
+.chips{display:flex;justify-content:center;align-items:center;gap:8px;padding:18px 24px 0;flex-wrap:wrap}
+.chip{
+  height:32px;padding:6px 13px;border-radius:999px;display:inline-flex;align-items:center;gap:6px;
+  background:rgba(255,255,255,.06);box-shadow:inset 0 0 0 1px rgba(255,255,255,.08);
+  color:rgba(255,255,255,.66);font-size:13.5px;white-space:nowrap;cursor:pointer;
+  transition:background .15s,color .15s;
+}
+.chip:hover{background:rgba(255,255,255,.12);color:#fff}
+.chip .dot{width:6px;height:6px;border-radius:50%;background:var(--super-grad)}
+.chip.refresh{width:32px;padding:0;justify-content:center;color:var(--text-2);font-size:14px}
+
+/* ═══════════ 6. 大输入框 ═══════════ */
+.composer{
+  max-width:860px;margin:14px auto 0;border-radius:20px;background:var(--surface);
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.06);
+  padding:16px 16px 12px;position:relative;
+}
+.composer:focus-within{box-shadow:inset 0 0 0 1px rgba(255,255,255,.16)}
+.composer textarea{
+  width:100%;border:0;outline:0;resize:none;background:transparent;color:#fff;
+  font:15px/1.5 var(--sans);padding:2px 6px 16px;min-height:46px;
+}
+.composer textarea::placeholder{color:rgba(255,255,255,.45)}
+.composer .tools{display:flex;align-items:center;gap:8px;color:var(--text-2);font-size:12.5px}
+.composer .tbtn{display:inline-flex;align-items:center;gap:5px;padding:5px 8px;border-radius:8px;border:0;background:transparent;color:var(--text-2);font-size:12.5px}
+.composer .tbtn:hover{background:var(--w8);color:#fff}
+.composer .send{
+  margin-left:auto;width:36px;height:36px;border-radius:50%;border:0;
+  background:rgba(255,255,255,.92);color:#000;display:grid;place-items:center;font-size:15px;
+  transition:background .15s,transform .12s;
+}
+.composer .send:hover{background:#fff}
+.composer .send:active{transform:scale(.94)}
+
+/* ═══════════ 7. 功能卡（253×108 / 圆角 14 / 底部渐隐） ═══════════ */
+.cards{
+  max-width:1140px;margin:30px auto 0;padding:0 24px;
+  display:grid;grid-template-columns:repeat(5,1fr);gap:14px;
+}
+.card{
+  position:relative;border-radius:14px;overflow:hidden;background:var(--surface-2);
+  aspect-ratio:253/108;cursor:pointer;transition:transform .18s var(--ease),box-shadow .18s;
+}
+.card:hover{transform:translateY(-2px);box-shadow:0 12px 28px rgba(0,0,0,.5)}
+.card .media{position:absolute;inset:0}
+.card::after{
+  content:"";position:absolute;inset:0;
+  background:linear-gradient(rgba(12,12,16,0) 44%,rgba(12,12,16,.37) 72%,rgba(12,12,16,.74) 100%);
+}
+.card .t{position:absolute;left:14px;bottom:12px;z-index:1;color:#fff;font-size:15px;font-weight:600;line-height:1.2}
+.card .s{position:absolute;left:14px;bottom:-1px;z-index:1;color:rgba(255,255,255,.6);font-size:11px;transform:translateY(-34px)}
+.card .badge{
+  position:absolute;top:10px;right:10px;z-index:1;font-size:10px;font-weight:700;padding:2px 8px;
+  border-radius:999px;background:rgba(0,0,0,.5);color:#fff;letter-spacing:.02em;
+}
+/* 卡片媒体：无素材时的 CSS 等价物（换成自己的图时直接替换 .media 的 background） */
+.m1{background:radial-gradient(90% 120% at 20% 10%,#0d3b4a,#06161c 70%)}
+.m2{background:radial-gradient(90% 120% at 70% 20%,#3a2a55,#140f20 70%)}
+.m3{background:radial-gradient(90% 120% at 40% 80%,#4a2f22,#1a120d 70%)}
+.m4{background:radial-gradient(90% 120% at 75% 75%,#22364a,#0b1118 70%)}
+.m5{background:radial-gradient(90% 120% at 25% 70%,#2f3a2a,#0e120c 70%)}
+
+/* ═══════════ 8. 小标题 + 超能按钮（唯一彩色） ═══════════ */
+.sec{max-width:1140px;margin:44px auto 0;padding:0 24px;display:flex;align-items:baseline;justify-content:space-between}
+.sec h2{font-size:20px;font-weight:700;margin:0;letter-spacing:-.2px}
+.sec span{font-size:12px;color:var(--text-3)}
+.btn-super{
+  border:0;border-radius:999px;color:#060606;font-weight:700;font-size:12.5px;
+  background:var(--super-grad);padding:9px 18px;transition:filter .15s;
+}
+.btn-super:hover{filter:brightness(1.08)}
+
+/* ═══════════ 9. 面板（内描边） ═══════════ */
+.panel{
+  max-width:1140px;margin:14px auto 0;padding:0 24px;
+}
+.panel .in{
+  background:var(--w6);border-radius:var(--r-box);box-shadow:inset 0 0 0 1px var(--line);
+  padding:18px 20px;display:grid;grid-template-columns:repeat(3,1fr);gap:16px;
+}
+.stat .n{font-family:var(--num);font-size:26px;font-weight:700;letter-spacing:.01em}
+.stat .l{font-size:12px;color:var(--text-3);margin-top:3px}
+.stat .bar{height:3px;border-radius:2px;background:var(--w12);margin-top:9px;overflow:hidden}
+.stat .bar i{display:block;height:100%;border-radius:2px;background:#fff}
+
+footer{max-width:1140px;margin:40px auto 0;padding:18px 24px 40px;border-top:1px solid var(--line-2);
+  display:flex;justify-content:space-between;font-size:11px;color:var(--text-3)}
+
+/* ═══════════ 10. 响应式 ═══════════ */
+@media (max-width:900px){
+  .top nav{display:none}
+  .cards{grid-template-columns:repeat(3,1fr)}
+  .panel .in{grid-template-columns:1fr}
+  .slide{flex-basis:min(866px, calc(100vw - 40px))}
+}
+@media (max-width:720px){
+  /* 实测：≤720 侧卡与箭头隐藏，大卡铺满、圆角 0，标题 18~22px，文字 bottom 48 */
+  .hero{padding-top:0}
+  .stage{height:clamp(300px,min(92vw,44svh + 48px),520px)}
+  .nav{display:none}
+  .slide{flex-basis:100vw;border-radius:0;opacity:1;transform:none}
+  .slide:not(.on){opacity:0;position:absolute;inset:0}
+  .track{transition:none}
+  .slide .words{bottom:48px;width:calc(100% - 16px)}
+  .slide h2{font-size:max(18px,min(6vw,22px))}
+  .cta{bottom:-20px;height:44px;font-size:14px}
+}
+@media (max-width:560px){
+  .top{padding:0 16px;gap:12px}
+  .cards{grid-template-columns:repeat(2,1fr);gap:10px;padding:0 16px}
+  .sec,.panel,footer{padding-left:16px;padding-right:16px}
+  .chips{flex-wrap:nowrap;overflow-x:auto;justify-content:flex-start;padding-left:16px;scrollbar-width:none}
+  .chips::-webkit-scrollbar{display:none}
+}
+@media (prefers-reduced-motion:reduce){
+  *{animation:none!important;transition:none!important}
+  .bar-btn.on .fill{transform:scaleX(1)}
+  .slide{opacity:1;transform:none}
+}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <a class="logo" href="#"><i></i>WorkRally</a>
+  <nav>
+    <a href="#">首页</a>
+    <a href="#">创作台</a>
+    <a href="#">无限画布</a>
+    <a href="#">客户端 <span class="new">NEW</span></a>
+    <a href="#">Agent 配置</a>
+    <a href="#">更多 ▾</a>
+  </nav>
+  <span class="sp"></span>
+  <span class="ic" title="外观">◐</span>
+  <span class="ic" title="消息">✉</span>
+  <button class="btn-white">登录</button>
+</header>
+
+<section class="hero">
+  <div class="stage" id="stage">
+   <div class="viewport">
+    <div class="track" id="track">
+      <div class="slide on" data-i="0">
+        <div class="bg bg1"></div><div class="scrim"></div>
+        <div class="words"><span class="kicker">全新上线</span><h2>Seedance 2.6 全新上线</h2><p>高速打戏稳得住，光影更有电影感，复杂指令更听话</p></div>
+      </div>
+      <div class="slide" data-i="1">
+        <div class="bg bg2"></div><div class="scrim"></div>
+        <div class="words"><span class="kicker">模型上新</span><h2>Hy Image3.5 正式上线</h2><p>多轮生成一致性提升近 50%，透明底直出、组图风格统一</p></div>
+      </div>
+      <div class="slide" data-i="2">
+        <div class="bg bg3"></div><div class="scrim"></div>
+        <div class="words"><span class="kicker">首发上线</span><h2>HappyWan 首发上线</h2><p>一次直出 45 秒多镜头成片，支持最多 70 个参考素材</p></div>
+      </div>
+      <div class="slide" data-i="3">
+        <div class="bg bg4"></div><div class="scrim"></div>
+        <div class="words"><span class="kicker">全球首发</span><h2>腾讯混元 Hy3D 3.6 全球首发</h2><p>原生 3D 生成，一张图直出专业级高模与 PBR 材质</p></div>
+      </div>
+      <div class="slide" data-i="4">
+        <div class="bg bg5"></div><div class="scrim"></div>
+        <div class="words"><span class="kicker">全新上线</span><h2>专家级 Skill 商店</h2><p>行业专家沉淀的创作技能，装进你的工作流</p></div>
+      </div>
+    </div>
+   </div>
+    <button class="nav prev" id="navPrev" aria-label="上一张"><svg viewBox="0 0 16 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4L4 16l8 12"/></svg></button>
+    <button class="nav next" id="navNext" aria-label="下一张"><svg viewBox="0 0 16 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4l8 12-8 12"/></svg></button>
+    <button class="cta" id="cta"><span class="play">▶</span> 立即参加</button>
+  </div>
+  <div class="bars" id="bars">
+    <button class="bar-btn on" data-i="0" aria-label="第1张"><span class="bar"><span class="fill"></span></span></button>
+    <button class="bar-btn" data-i="1" aria-label="第2张"><span class="bar"><span class="fill"></span></span></button>
+    <button class="bar-btn" data-i="2" aria-label="第3张"><span class="bar"><span class="fill"></span></span></button>
+    <button class="bar-btn" data-i="3" aria-label="第4张"><span class="bar"><span class="fill"></span></span></button>
+    <button class="bar-btn" data-i="4" aria-label="第5张"><span class="bar"><span class="fill"></span></span></button>
+  </div>
+</section>
+
+<div class="chips" id="chips">
+  <span class="chip"><span class="dot"></span>RallyVideo 提示词润色</span>
+  <span class="chip"><span class="dot"></span>可灵 4.0 提示词优化</span>
+  <span class="chip"><span class="dot"></span>视频·活人感表演大师</span>
+  <span class="chip"><span class="dot"></span>人物资产图模板</span>
+  <span class="chip refresh" id="chipRefresh" title="换一批">⟳</span>
+</div>
+
+<div class="composer">
+  <textarea id="ta" rows="2" placeholder="说说你想拍的故事，或者选一个 Skill"></textarea>
+  <div class="tools">
+    <button class="tbtn">＋</button>
+    <button class="tbtn">⚡ Skill</button>
+    <button class="tbtn">◎ 专家</button>
+    <button class="tbtn">▤ 知识库</button>
+    <button class="send" id="send" title="发送">↑</button>
+  </div>
+</div>
+
+<div class="cards">
+  <div class="card">
+    <div class="media m1"></div>
+    <span class="badge">全新玩法</span>
+    <span class="t">Motion Lab</span>
+  </div>
+  <div class="card">
+    <div class="media m2"></div>
+    <span class="badge">模型上新</span>
+    <span class="t">Hy3D 3.6</span>
+  </div>
+  <div class="card">
+    <div class="media m3"></div>
+    <span class="badge">精准可控</span>
+    <span class="t">智能编辑</span>
+  </div>
+  <div class="card">
+    <div class="media m4"></div>
+    <span class="badge">动作复刻</span>
+    <span class="t">深度动作捕捉</span>
+  </div>
+  <div class="card">
+    <div class="media m5"></div>
+    <span class="badge">画质焕新</span>
+    <span class="t">视频超清</span>
+  </div>
+</div>
+
+<div class="sec">
+  <h2>今日创作面板</h2>
+  <button class="btn-super">✦ 超能模式</button>
+</div>
+<div class="panel">
+  <div class="in">
+    <div class="stat"><div class="n">1,280</div><div class="l">今日生成 · 条</div><div class="bar"><i style="width:72%"></i></div></div>
+    <div class="stat"><div class="n">86%</div><div class="l">出片成功率</div><div class="bar"><i style="width:86%"></i></div></div>
+    <div class="stat"><div class="n">12.4s</div><div class="l">平均生成时长</div><div class="bar"><i style="width:58%"></i></div></div>
+  </div>
+</div>
+
+<footer>
+  <span>配方 03 · 深色 AI 创作台（源自 workrally.qq.com）· 模板文案为占位示例</span>
+  <span>#060606 · 无彩色品牌 · 白玻璃胶囊</span>
+</footer>
+
+<script>
+// 滚动大屏：实测机制 —— 当前卡 40px 指示条 + fill 走完切下一张（原站 6.5s，模板提速到 3.5s：CSS 的 barfill 与下面 DUR 同步改）
+(function () {
+  var stage = document.getElementById('stage');
+  var track = document.getElementById('track');
+  var slides = [].slice.call(track.children);
+  var barBtns = [].slice.call(document.getElementById('bars').children);
+  var n = slides.length, i = 0;
+  var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var DUR = 3500;
+
+  var timer = null;
+  function layout() {
+    // 把当前卡居中：track 平移 = 卡宽一半 - 视口一半（侧卡露 287px）；≤720 改为绝对定位叠放不位移
+    if (window.innerWidth <= 720) { track.style.transform = 'none'; return; }
+    var w = slides[0].getBoundingClientRect().width;
+    var vw = stage.getBoundingClientRect().width;
+    var offset = (vw - w) / 2;
+    track.style.transform = 'translateX(' + (offset - i * (w + 18)) + 'px)';
+  }
+  function arm() {
+    clearTimeout(timer);
+    if (reduce) return;
+    timer = setTimeout(function () { go(i + 1); }, DUR);
+  }
+  function go(k) {
+    i = (k + n) % n;
+    slides.forEach(function (s, idx) { s.classList.toggle('on', idx === i); });
+    barBtns.forEach(function (b, idx) {
+      b.classList.toggle('on', idx === i);
+      var f = b.querySelector('.fill');
+      if (f) { f.style.animation = 'none'; void f.offsetWidth; f.style.animation = ''; }
+    });
+    layout();
+    arm();
+  }
+  function next() { go(i + 1); }
+  function prev() { go(i - 1); }
+  document.getElementById('navNext').addEventListener('click', next);
+  document.getElementById('navPrev').addEventListener('click', prev);
+  barBtns.forEach(function (b) {
+    b.addEventListener('click', function () { go(parseInt(b.dataset.i, 10)); });
+  });
+  slides.forEach(function (s) {
+    s.addEventListener('click', function () {
+      if (!s.classList.contains('on')) go(parseInt(s.dataset.i, 10));
+    });
+  });
+  window.addEventListener('resize', layout);
+  layout(); arm();
+
+  document.getElementById('cta').addEventListener('click', function () {
+    document.getElementById('ta').focus();
+  });
+  document.getElementById('send').addEventListener('click', function () {
+    var v = document.getElementById('ta').value.trim();
+    alert(v ? '已提交（模板演示）：' + v : '先写点什么再发送');
+  });
+  document.getElementById('chipRefresh').addEventListener('click', next);
+})();
+</script>
+</body>
+</html>
