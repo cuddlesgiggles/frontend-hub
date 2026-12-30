@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>36 微交互展示片 · 黑底网格模板</title>
+<!-- 改哪三处换品牌：
+     1) :root 色板（--bg / --surface / --line / --ink）
+     2) 卡片标签文字与 36 个数字编号（脚本里生成，可换名称数组）
+     3) 章节大字与结尾标语（.reel-title / .reel-end h2）
+     零外部依赖；IntersectionObserver 入场；含 prefers-reduced-motion 降级 -->
+<style>
+:root{
+  --bg:#040404; --surface:#101010; --surface-2:#141414; --line:#1b1b1b;
+  --ink:#F2F2F2; --ink-2:#8A8A8A; --ink-3:#4A4A4A;
+  --radius:12px; --gap:10px; --cols:6;
+  --dur-enter:360ms; --ease-enter:cubic-bezier(.16,1,.3,1);
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);
+  font-family:system-ui,"PingFang SC","Microsoft YaHei",sans-serif}
+.reel{overflow:hidden}
+.reel-hero{display:grid;place-items:center;min-height:100vh;padding:40px 16px}
+.reel-grid{display:grid;grid-template-columns:repeat(var(--cols),1fr);gap:var(--gap);
+  width:min(1180px,100%)}
+.reel-grid.is-tilt{transform:rotateX(8deg) rotateZ(-6deg);transform-origin:50% 50%;
+  perspective:1200px}
+.reel-card{position:relative;aspect-ratio:4/3;background:var(--surface);
+  border:1px solid var(--line);border-radius:var(--radius);padding:10px;
+  display:flex;flex-direction:column;justify-content:flex-end;gap:8px;overflow:hidden;
+  opacity:0;transform:translateY(24px)}
+.reel-card.is-in{opacity:1;transform:none;
+  transition:opacity var(--dur-enter) var(--ease-enter),
+             transform var(--dur-enter) var(--ease-enter)}
+.reel-card__glyph{position:absolute;inset:0;display:grid;place-items:center}
+.reel-card__label{position:relative;font-size:11px;color:var(--ink-2);letter-spacing:.04em}
+
+/* 六种循环预览（每格轮一个） */
+.g-pill{width:36px;height:14px;border-radius:999px;background:#2a2a2a;position:relative}
+.g-pill::after{content:"";position:absolute;top:2px;left:2px;width:10px;height:10px;border-radius:50%;
+  background:var(--ink);animation:slide 1.4s ease-in-out infinite alternate}
+@keyframes slide{to{transform:translateX(20px)}}
+.g-bar{width:44px;height:4px;border-radius:2px;background:#222;overflow:hidden;position:relative}
+.g-bar::after{content:"";position:absolute;inset:0;width:40%;border-radius:2px;background:var(--ink);
+  animation:fill 1.3s linear infinite}
+@keyframes fill{from{transform:translateX(-100%)}to{transform:translateX(250%)}}
+.g-dot{width:12px;height:12px;border-radius:50%;background:var(--ink);animation:pulse 1.2s ease-in-out infinite}
+@keyframes pulse{50%{transform:scale(.4);opacity:.4}}
+.g-sq{width:16px;height:16px;border:2px solid var(--ink);border-radius:4px;animation:spin 2s linear infinite}
+@keyframes spin{to{transform:rotate(90deg)}}
+.g-line{width:40px;height:1px;background:var(--ink-2);animation:blink 1.4s steps(2) infinite}
+@keyframes blink{50%{opacity:.2}}
+.g-ring{width:22px;height:22px;border-radius:50%;border:2px solid var(--line);border-top-color:var(--ink);
+  animation:spin 1s linear infinite}
+
+.reel-section{display:grid;place-items:center;min-height:70vh;padding:40px 16px}
+.reel-title{font-size:clamp(120px,22vw,320px);font-weight:800;line-height:.9;letter-spacing:-.02em;
+  margin:0;text-align:center}
+.reel-end{display:grid;place-items:center;gap:12px;min-height:70vh;text-align:center;padding:24px}
+.reel-end h2{font-size:clamp(48px,8vw,72px);margin:0}
+.reel-end p{font-size:13px;color:var(--ink-2);margin:0}
+
+@media (max-width:720px){ .reel-grid{grid-template-columns:repeat(3,1fr)} }
+@media (prefers-reduced-motion: reduce){
+  .reel-card{opacity:1 !important;transform:none !important;transition:none !important}
+  .reel-card *{animation:none !important}
+}
+</style>
+</head>
+<body>
+<div class="reel">
+
+  <section class="reel-hero">
+    <div class="reel-grid" id="grid"></div>
+  </section>
+
+  <section class="reel-section"><h2 class="reel-title">形</h2></section>
+  <section class="reel-section">
+    <div class="reel-grid is-tilt" id="grid2"></div>
+  </section>
+
+  <section class="reel-end">
+    <h2>瞬间。</h2>
+    <p>让每一个交互，都踩在节奏上</p>
+  </section>
+
+</div>
+
+<script>
+(function(){
+  var glyphs = ['g-pill','g-bar','g-dot','g-sq','g-line','g-ring'];
+  var labels = ['按钮切换','指纹扫描','进度反馈','卡片交互','滑块','加载','开关','点赞','弹窗','刷新','标签','滑动删除'];
+  function build(el, start){
+    var html = '';
+    for (var i = 0; i < 36; i++) {
+      html += '<div class="reel-card"><div class="reel-card__glyph"><span class="'
+        + glyphs[(i + start) % glyphs.length] + '"></span></div>'
+        + '<div class="reel-card__label">' + labels[(i + start) % labels.length] + ' ' + (i + 1) + '</div></div>';
+    }
+    el.innerHTML = html;
+    return Array.prototype.slice.call(el.querySelectorAll('.reel-card'));
+  }
+  var cards = build(document.getElementById('grid'), 0).concat(build(document.getElementById('grid2'), 3));
+  if ('IntersectionObserver' in window) {
+    var io = new IntersectionObserver(function(entries){
+      entries.forEach(function(e){
+        if (e.isIntersecting) {
+          var all = Array.prototype.slice.call(e.target.querySelectorAll('.reel-card.is-in'));
+          all.forEach(function(c){ c.classList.add('is-in'); });
+          e.target.querySelectorAll('.reel-card').forEach(function(c, i){
+            setTimeout(function(){ c.classList.add('is-in'); }, i * 20);
+          });
+          io.unobserve(e.target);
+        }
+      });
+    }, {threshold: 0.15});
+    document.querySelectorAll('.reel-grid').forEach(function(g){ io.observe(g); });
+  } else {
+    cards.forEach(function(c){ c.classList.add('is-in'); });
+  }
+})();
+</script>
+</body>
+</html>

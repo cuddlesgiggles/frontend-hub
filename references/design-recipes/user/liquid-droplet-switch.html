@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>水滴开关 · 按压 / 拖拽 / 回弹</title>
+<!-- 改哪三处换品牌：
+     1) :root 的 --bg / --track（凹槽色）与 .droplet 的径向渐变
+     2) --track-w / --track-h / --thumb 三个尺寸
+     3) aria-label 与 #state 的「开启 / 关闭」文案
+     零外部依赖；pointer 拖拽 + CSS 弹簧；含 prefers-reduced-motion 降级与键盘可达 -->
+<style>
+:root{
+  --bg:#D8D2CB; --track:#2C3F12; --ink:#1E1E1E;
+  --track-w:240px; --track-h:68px; --thumb:56px;
+  --dur-press:120ms; --dur-lag:80ms; --dur-release:420ms;
+  --ease-lag:cubic-bezier(.22,1,.36,1);
+  --ease-spring:cubic-bezier(.34,1.56,.64,1);
+}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:var(--bg);display:grid;place-items:center;
+  font-family:system-ui,"PingFang SC","Microsoft YaHei",sans-serif;color:var(--ink)}
+.demo{display:grid;gap:18px;justify-items:center}
+.droplet-switch{
+  position:relative;width:var(--track-w);height:var(--track-h);
+  border-radius:999px;border:0;padding:0;cursor:pointer;touch-action:none;
+  background:radial-gradient(120% 140% at 50% 0%, #3d5419 0%, var(--track) 60%, #1e2d0c 100%);
+  box-shadow:inset 0 6px 18px rgba(0,0,0,.45),inset 0 -2px 4px rgba(255,255,255,.08),
+             0 10px 30px rgba(0,0,0,.25);
+  --x:0;
+}
+.droplet-switch:focus-visible{outline:3px solid #fff;outline-offset:4px}
+.droplet{
+  position:absolute;top:6px;left:6px;width:var(--thumb);height:var(--thumb);
+  border-radius:50%;
+  background:radial-gradient(circle at 35% 28%, #ffffff 0, #dff3c8 16%, #86b558 52%, #2c4a1a 100%);
+  box-shadow:0 6px 10px rgba(0,0,0,.35),inset 0 -6px 10px rgba(0,0,0,.22);
+  transform:translateX(calc(var(--x) * (var(--track-w) - var(--thumb) - 12px)));
+  transition:transform var(--dur-release) var(--ease-spring);
+  will-change:transform;
+}
+.droplet-switch.is-pressed .droplet{
+  transform:translateX(calc(var(--x) * (var(--track-w) - var(--thumb) - 12px))) scale(1.08,.82);
+  transition:transform var(--dur-press) ease-out;
+}
+.droplet-switch.is-dragging .droplet{transition:none}
+.droplet__gloss{
+  position:absolute;left:14px;top:9px;width:18px;height:10px;border-radius:50%;
+  background:rgba(255,255,255,.75);filter:blur(1px);
+  transform:translateX(var(--lag,0px));
+  transition:transform var(--dur-lag) var(--ease-lag);
+}
+.state{font-size:13px;color:var(--ink);opacity:.8}
+@media (prefers-reduced-motion: reduce){
+  .droplet,.droplet__gloss{transition:none !important}
+  .droplet-switch.is-pressed .droplet{
+    transform:translateX(calc(var(--x) * (var(--track-w) - var(--thumb) - 12px)));
+  }
+}
+</style>
+</head>
+<body>
+<main class="demo">
+  <button class="droplet-switch" id="sw" role="switch" aria-checked="false" aria-label="声音开关">
+    <span class="droplet"><span class="droplet__gloss"></span></span>
+  </button>
+  <div class="state" id="state">关闭</div>
+</main>
+<script>
+(function(){
+  var sw = document.getElementById('sw');
+  var state = document.getElementById('state');
+  var W = 240, THUMB = 56, MAX = W - THUMB - 12;
+  var x = 0, on = false, dragging = false, startX = 0, startXv = 0;
+
+  function setX(v){
+    x = Math.max(0, Math.min(1, v));
+    sw.style.setProperty('--x', x.toFixed(3));
+  }
+  function setOn(v){
+    on = !!v;
+    sw.setAttribute('aria-checked', on ? 'true' : 'false');
+    state.textContent = on ? '开启' : '关闭';
+    setX(on ? 1 : 0);
+  }
+  function pos(e){ return e.touches ? e.touches[0].clientX : e.clientX; }
+
+  sw.addEventListener('pointerdown', function(e){
+    dragging = true;
+    sw.classList.add('is-pressed', 'is-dragging');
+    try { sw.setPointerCapture(e.pointerId); } catch (err) {}
+    startX = pos(e);
+    startXv = x;
+  });
+  sw.addEventListener('pointermove', function(e){
+    if (!dragging) return;
+    var dx = pos(e) - startX;
+    setX(startXv + dx / MAX);
+    sw.style.setProperty('--lag', (dx / MAX * -12).toFixed(1) + 'px');
+  });
+  function endDrag(){
+    if (!dragging) return;
+    dragging = false;
+    sw.classList.remove('is-pressed', 'is-dragging');
+    sw.style.setProperty('--lag', '0px');
+    if (x > 0.35) setOn(true); else setOn(false);
+  }
+  sw.addEventListener('pointerup', endDrag);
+  sw.addEventListener('pointercancel', endDrag);
+  sw.addEventListener('keydown', function(e){
+    if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); setOn(!on); }
+  });
+
+  setOn(false);
+})();
+</script>
+</body>
+</html>

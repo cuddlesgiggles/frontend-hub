@@ -170,8 +170,14 @@ template: my-recipe.html   # 可空；写了就必须存在，没有模板则只
 
 ### 用户自定义配方索引
 
-| # | 配方 | 来源 | 标签 | 文件 | 备注 |
-|---|---|---|---|---|---|
-| — | （暂无） | — | — | — | 把 `<slug>.md` 放进 `./user/` 即自动出现在选择门 |
+| # | 配方 | 类型 | 来源 | 标签 | 文件 | 备注 |
+|---|---|---|---|---|---|---|
+| U1 | 底部导航十式微动效 | motion | https://www.douyin.com/video/7723205202513349938 | 动效/底部导航/Tab栏/选中态 | [`bottom-nav-ten-motions.md`](./user/bottom-nav-ten-motions.md) | 已校验 |
+| U2 | 计数步进器十式微动效 | motion | https://www.douyin.com/video/7723596383105715519 | 计数器/步进器/数字动效/微交互 | [`counter-stepper-motions.md`](./user/counter-stepper-motions.md) | 已校验 |
+| U3 | 深底单一亮色 6 组配色 | hybrid | https://www.douyin.com/video/7713979040872320283 | 配色/深色/单一亮色/设计系统 | [`dark-base-single-accent.md`](./user/dark-base-single-accent.md) | 已校验 |
+| U4 | 六条交互定律 UI 自查 | motion | https://www.douyin.com/video/7713979320519101750 | 交互法则/可用性/费茨定律/热区 | [`interaction-laws-six.md`](./user/interaction-laws-six.md) | 已校验 |
+| U5 | 水滴开关（按压-拖拽-回弹） | motion | https://www.douyin.com/video/7723521660628277673 | 开关/拖拽/弹簧/液体 | [`liquid-droplet-switch.md`](./user/liquid-droplet-switch.md) | 已校验 |
+| U6 | 36 种微交互展示片结构 | motion | https://www.douyin.com/video/7716149261281620709 | 动效库/宣传片/黑底/微交互 | [`micro-interaction-reel.md`](./user/micro-interaction-reel.md) | 已校验 |
+| U7 | 视觉对齐四步法 | hybrid | https://www.douyin.com/video/7695384311901506854 | 视觉对齐/光学校正/布局/细节 | [`optical-alignment.md`](./user/optical-alignment.md) | 已校验 |
 
 ### 内置配方索引（01–03，同前表）

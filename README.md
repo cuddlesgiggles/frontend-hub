@@ -35,7 +35,7 @@ _icon.png                             # 技能图标
 references/
   frontend-search-sites.md            # H 类 8 站设计搜索集
   video-to-recipe.md                  # 短视频/抖音链接学习规范
-  design-recipes/                     # J 类诱饵配方库（内置 01–03 + user/ 自定义配方）
+  design-recipes/                     # J 类设计配方库（内置 01–03 + user/ 自定义配方）
     README.md                         # 配方库索引与提取规范
     8dks-glass-editorial.*            # 配方 01 深空玻璃产品站
     100b-paper-pack.*                 # 配方 02 纸感拟物抽卡页
@@ -49,4 +49,5 @@ scripts/
 ## 说明
 
 - 本仓库内容来自 `~/.workbuddy/skills/frontend-hub`，原样镜像。
+- 短视频学习配方（`references/design-recipes/user/`，来自抖音学习，每条附零依赖 HTML 模板）：底部导航十式微动效、六条交互定律 UI 自查、视觉对齐四步法、36 种微交互展示片结构、水滴开关、计数步进器十式、深底单一亮色 6 组配色。
 - 市场提交包（扁平化后的 zip）由本地打包脚本生成，不在本仓库内。

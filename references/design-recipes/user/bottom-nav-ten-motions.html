@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>底部导航十式 · 微动效模板</title>
+<!-- 改哪三处换品牌：
+     1) :root 色板 --bg / --surface / --ink / --ink-2
+     2) 底部导航 5 个 icon 的 svg（在线性图标的 <path> 上换）
+     3) .tab .label 文案（首页 / 时钟 / 消息 / 收藏 / 我的）
+     零外部依赖；只用 CSS transition + transform；含 prefers-reduced-motion 降级 -->
+<style>
+:root{
+  --bg:#F1F1F1; --surface:#F7F7F7; --ink:#282432; --ink-2:#73838F;
+  --line:#E9EAEC; --white:#fff;
+  --dur-move:220ms; --ease-move:cubic-bezier(.25,.46,.45,.94);
+  --ease-spring:cubic-bezier(.34,1.56,.64,1);
+}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:var(--bg);display:grid;place-items:center;
+  font-family:system-ui,"PingFang SC","Microsoft YaHei",sans-serif;color:var(--ink)}
+.demo{display:grid;gap:26px;justify-items:center;padding:24px}
+.variants{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+.variants button{border:1px solid var(--line);background:var(--surface);color:var(--ink);
+  border-radius:999px;padding:7px 14px;font-size:13px;cursor:pointer}
+.variants button[aria-pressed="true"]{background:var(--ink);color:#fff;border-color:var(--ink)}
+
+.tabbar{position:relative;display:grid;grid-template-columns:repeat(5,1fr);
+  width:min(380px,92vw);height:64px;padding:8px;background:var(--surface);
+  border:1px solid var(--line);border-radius:999px;
+  box-shadow:0 8px 24px rgba(40,36,50,.08);--i:0}
+.tab-indicator{position:absolute;top:8px;left:8px;height:48px;width:calc((100% - 16px)/5);
+  border-radius:999px;background:var(--ink);
+  transform:translateX(calc(var(--i) * 100%));
+  transition:transform var(--dur-move) var(--ease-move),
+             width var(--dur-move) var(--ease-move),
+             border-radius var(--dur-move) var(--ease-move),
+             left var(--dur-move) var(--ease-move)}
+/* 浮岛让位：圆岛悬浮到栏顶 */
+.tabbar[data-variant="island"] .tab-indicator{
+  border-radius:50%;width:48px;
+  left:calc(8px + (100% - 16px)/5 * var(--i) + ((100% - 16px)/5 - 48px)/2);
+  transform:translateY(-14px);
+  transition-timing-function:var(--ease-spring);
+}
+/* 翻面选中：黄色方块 */
+.tabbar[data-variant="flip"] .tab-indicator{border-radius:10px;background:#FFC83D}
+/* 弹线落点：底部细线 */
+.tabbar[data-variant="line"] .tab-indicator{
+  top:auto;bottom:6px;height:3px;border-radius:2px;background:#E5484D;
+  width:calc((100% - 16px)/5);transform:translateX(calc(var(--i) * 100%)) scaleX(.5);
+}
+
+.tab{position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;
+  justify-content:center;gap:2px;min-height:48px;border:0;background:none;
+  color:var(--ink-2);font:inherit;cursor:pointer;
+  transition:color 160ms ease,transform 120ms ease}
+.tab:active{transform:scale(.94)}
+.tab.is-active{color:var(--white)}
+.tab svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;
+  stroke-linecap:round;stroke-linejoin:round}
+.tab .label{font-size:11px;line-height:1;white-space:nowrap;max-width:0;opacity:0;
+  overflow:hidden;
+  transition:max-width var(--dur-move) var(--ease-move),opacity 160ms ease}
+.tab.is-active .label{max-width:4em;opacity:1}
+.tabbar[data-variant="line"] .tab.is-active{color:var(--ink)}
+
+@media (prefers-reduced-motion: reduce){
+  .tabbar *,.tab,.tab-indicator{transition:none !important}
+}
+</style>
+</head>
+<body>
+<main class="demo">
+  <div class="variants" role="group" aria-label="指示器样式">
+    <button type="button" data-set="pill" aria-pressed="true">伸缩标签</button>
+    <button type="button" data-set="island" aria-pressed="false">浮岛让位</button>
+    <button type="button" data-set="flip" aria-pressed="false">翻面选中</button>
+    <button type="button" data-set="line" aria-pressed="false">弹线落点</button>
+  </div>
+
+  <nav class="tabbar" data-variant="pill" aria-label="底部导航">
+    <span class="tab-indicator" aria-hidden="true"></span>
+    <button class="tab is-active" type="button" aria-current="page">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5V21h-6v-6H9v6H3z"/></svg>
+      <span class="label">首页</span>
+    </button>
+    <button class="tab" type="button">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+      <span class="label">时钟</span>
+    </button>
+    <button class="tab" type="button">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1.1-4.6A8 8 0 1 1 21 12z"/></svg>
+      <span class="label">消息</span>
+    </button>
+    <button class="tab" type="button">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18l-6-4-6 4z"/></svg>
+      <span class="label">收藏</span>
+    </button>
+    <button class="tab" type="button">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>
+      <span class="label">我的</span>
+    </button>
+  </nav>
+</main>
+
+<script>
+(function(){
+  var bar = document.querySelector('.tabbar');
+  var tabs = Array.prototype.slice.call(bar.querySelectorAll('.tab'));
+  tabs.forEach(function(tab, i){
+    tab.addEventListener('click', function(){
+      tabs.forEach(function(t){
+        t.classList.toggle('is-active', t === tab);
+        if (t === tab) t.setAttribute('aria-current', 'page');
+        else t.removeAttribute('aria-current');
+      });
+      bar.style.setProperty('--i', i);
+    });
+  });
+  document.querySelectorAll('.variants button').forEach(function(b){
+    b.addEventListener('click', function(){
+      document.querySelectorAll('.variants button').forEach(function(x){
+        x.setAttribute('aria-pressed', x === b ? 'true' : 'false');
+      });
+      bar.dataset.variant = b.dataset.set;
+    });
+  });
+})();
+</script>
+</body>
+</html>

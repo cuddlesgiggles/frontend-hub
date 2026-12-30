@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>深色底 + 单一亮色 · 6 组配色模板</title>
+<!-- 改哪三处换品牌：
+     1) :root 的色值（6 个 [data-theme] 色板）——亮色 --accent 只给一个对象
+     2) 首屏文案（h1 / p / .cta）
+     3) 卡片数量与内容
+     零外部依赖；纯 CSS 变量切换；含 prefers-reduced-motion 降级 -->
+<style>
+:root{
+  --radius:16px; --dur-fade:180ms; --ease-out:cubic-bezier(.25,.46,.45,.94);
+  --bg:#0A0A0C; --surface:#151517; --surface-2:#1D1D20;
+  --line:rgba(255,255,255,.08); --ink:#F5F1EA; --ink-2:rgba(245,241,234,.62);
+  --accent:#2BC4D9; --accent-2:#E0247C;
+}
+[data-theme="cyan-magenta"]{--bg:#0A0A0C;--surface:#151517;--accent:#2BC4D9;--accent-2:#E0247C;--ink:#F5F1EA}
+[data-theme="dune"]{--bg:#2A1D12;--surface:#36261A;--accent:#2BB6A3;--accent-2:#C9A063;--ink:#F0E6D2}
+[data-theme="amber"]{--bg:#0B0B0D;--surface:#17171A;--accent:#F5A623;--accent-2:#F5F1EA;--ink:#F5F1EA}
+[data-theme="gold"]{--bg:#2B1A10;--surface:#3A2618;--accent:#FFD45C;--accent-2:#D8B77A;--ink:#F6EBD6}
+[data-theme="lime-pink"]{--bg:#0E0E0E;--surface:#191919;--accent:#FF2F8F;--accent-2:#C6F135;--ink:#F5F5F5}
+[data-theme="aurora"]{--bg:#080B0C;--surface:#12191A;--accent:#3DFFA8;--accent-2:#E8F4F4;--ink:#E8F4F4}
+
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);
+  font-family:system-ui,"PingFang SC","Microsoft YaHei",sans-serif;
+  transition:background-color var(--dur-fade) var(--ease-out),color var(--dur-fade) var(--ease-out)}
+.page{max-width:960px;margin:0 auto;padding:48px 24px 72px;display:grid;gap:56px}
+.hero{display:grid;gap:18px;justify-items:start;padding:24px 0}
+.eyebrow{font-size:12px;letter-spacing:.18em;text-transform:uppercase;color:var(--ink-2)}
+h1{font-size:clamp(36px,6vw,64px);line-height:1.05;margin:0;font-weight:800;letter-spacing:-.02em}
+h1 .hl{color:var(--accent)}
+.lead{font-size:16px;line-height:1.7;color:var(--ink-2);max-width:46ch;margin:0}
+.cta{background:var(--accent);color:#0B0B0D;font-weight:700;font-size:15px;border:0;
+  border-radius:999px;padding:14px 30px;cursor:pointer;
+  transition:filter var(--dur-fade) var(--ease-out)}
+.cta:hover{filter:brightness(1.08)}
+.cta:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
+
+.cards{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:22px}
+.card h3{margin:0 0 8px;font-size:15px}
+.card p{margin:0;font-size:13px;line-height:1.6;color:var(--ink-2)}
+.card .big{font-size:28px;font-weight:800;color:var(--ink);margin-bottom:4px}
+.card.featured{border-color:color-mix(in srgb,var(--accent) 55%,transparent)}
+.card.featured .big{color:var(--accent)}
+.tag{display:inline-block;margin-top:10px;padding:3px 10px;border-radius:999px;font-size:11px;
+  color:var(--accent-2);border:1px solid color-mix(in srgb,var(--accent-2) 40%,transparent)}
+
+.swatch{display:flex;gap:8px;flex-wrap:wrap}
+.swatch button{border:1px solid var(--line);background:var(--surface);color:var(--ink);
+  border-radius:999px;padding:7px 13px;font-size:12px;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+.swatch button[aria-pressed="true"]{border-color:var(--accent)}
+.swatch i{width:10px;height:10px;border-radius:50%;display:inline-block}
+
+@media (prefers-reduced-motion: reduce){
+  body,.cta{transition:none !important}
+}
+</style>
+</head>
+<body data-theme="cyan-magenta">
+<main class="page">
+  <section class="hero">
+    <span class="eyebrow">Dark base · single accent</span>
+    <h1>深色打底，<br>只给<span class="hl">一个东西</span>上亮色。</h1>
+    <p class="lead">全页只有一处亮色：主 CTA 或标题里的一个词。其他一律黑白灰，视线自然被拽过去。</p>
+    <button class="cta" type="button">开始使用</button>
+  </section>
+
+  <section class="cards">
+    <article class="card featured">
+      <div class="big">¥ 12,800</div>
+      <h3>主角产品</h3>
+      <p>亮色只用在这一张卡的数字上，其他卡收敛。</p>
+      <span class="tag">唯一亮点</span>
+    </article>
+    <article class="card">
+      <div class="big">3.2×</div>
+      <h3>辅助数据</h3>
+      <p>次级内容用中性色与 surface 层，不抢主视觉。</p>
+    </article>
+    <article class="card">
+      <div class="big">99.9%</div>
+      <h3>另一个指标</h3>
+      <p>深色底靠亮度差与描边分层，不靠投影。</p>
+    </article>
+  </section>
+
+  <div class="swatch" role="group" aria-label="切换配色">
+    <button type="button" data-theme="cyan-magenta" aria-pressed="true"><i style="background:#2BC4D9"></i>青蓝×洋红</button>
+    <button type="button" data-theme="dune" aria-pressed="false"><i style="background:#C9A063"></i>沙丘×松石绿</button>
+    <button type="button" data-theme="amber" aria-pressed="false"><i style="background:#F5A623"></i>黑×琥珀</button>
+    <button type="button" data-theme="gold" aria-pressed="false"><i style="background:#FFD45C"></i>咖啡棕×亮金</button>
+    <button type="button" data-theme="lime-pink" aria-pressed="false"><i style="background:#FF2F8F"></i>青柠×热粉</button>
+    <button type="button" data-theme="aurora" aria-pressed="false"><i style="background:#3DFFA8"></i>黑×冰白×极光绿</button>
+  </div>
+</main>
+
+<script>
+(function(){
+  var btns = Array.prototype.slice.call(document.querySelectorAll('.swatch button'));
+  btns.forEach(function(b){
+    b.addEventListener('click', function(){
+      document.body.dataset.theme = b.dataset.theme;
+      btns.forEach(function(x){
+        x.setAttribute('aria-pressed', x === b ? 'true' : 'false');
+      });
+    });
+  });
+})();
+</script>
+</body>
+</html>

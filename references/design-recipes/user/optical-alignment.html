@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>视觉对齐 · 歌单页模板</title>
+<!-- 改哪三处换品牌：
+     1) :root 色板 --bg / --surface / --ink / --guard
+     2) 列表里的歌单 / 歌名文案（这里用占位）
+     3) .icon-play / .icon-star / .icon-download 的 SVG path 与 --opt-nudge-x/y
+     零外部依赖；含「显示对齐线」演示开关与 prefers-reduced-motion 降级 -->
+<style>
+:root{
+  --bg:#E7E7E7; --surface:#FCFCFC; --ink:#1C1A1A; --ink-2:#9D9393;
+  --guard:#E5484D; --accent:#1D4ED8;
+  --content-w:min(680px,92vw); --pad-x:24px; --radius:16px;
+  --opt-nudge-x:2px; --opt-nudge-y:-2px;
+  --dur-guide:200ms; --ease-out:cubic-bezier(.25,.46,.45,.94);
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);
+  font-family:system-ui,"PingFang SC","Microsoft YaHei",sans-serif}
+.page{position:relative;max-width:var(--content-w);margin:0 auto;padding:24px var(--pad-x) 64px;
+  background:var(--bg)}
+.center{display:grid;justify-items:center;text-align:center;margin-inline:auto}
+.topbar{display:flex;align-items:center;justify-content:space-between;height:44px;font-size:14px}
+.cover{width:min(280px,72vw);aspect-ratio:1;border-radius:var(--radius);
+  background:linear-gradient(145deg,#8c5a48,#3a211c 60%,#1b100d);margin:12px 0 18px}
+h1{font-size:26px;margin:0 0 6px}
+.meta{font-size:13px;color:var(--ink-2);margin:0 0 16px}
+.actions{display:flex;gap:12px;justify-content:center}
+.btn{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 22px;
+  border-radius:999px;border:0;background:var(--ink);color:#fff;font-size:14px;cursor:pointer}
+.btn.ghost{background:#fff;color:var(--ink);border:1px solid #ddd6cf}
+.btn:active{transform:scale(.98)}
+.icon-optical{will-change:transform;flex:none}
+.icon-play{transform:translateX(var(--opt-nudge-x))}
+.icon-star,.icon-download{transform:translateY(var(--opt-nudge-y))}
+
+.list{list-style:none;margin:26px 0 0;padding:0}
+.list-item{display:grid;grid-template-columns:32px 1fr auto;gap:12px;align-items:center;
+  padding:11px 0;border-bottom:1px solid rgba(28,26,26,.08)}
+.list-item .idx{font-size:13px;color:var(--ink-2)}
+.list-item .title{text-align:left;font-size:16px;line-height:1.4;margin:0}
+.list-item .sub{text-align:left;font-size:12px;color:var(--ink-2);margin:2px 0 0}
+.list-item .ico{display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px}
+
+/* 对齐辅助线演示层 */
+.guides{position:absolute;inset:0;pointer-events:none;opacity:0;
+  transition:opacity var(--dur-guide) var(--ease-out)}
+.guides.on{opacity:1}
+.guides i{position:absolute;border:1px dashed var(--guard)}
+.guides .g-left{left:var(--pad-x);top:0;bottom:0;border:0;border-left:1px dashed var(--guard)}
+.guides .g-right{right:var(--pad-x);top:0;bottom:0;border:0;border-right:1px dashed var(--guard)}
+.guides .g-mid{left:50%;top:0;bottom:0;border:0;border-left:1px dashed var(--guard)}
+.guides .g-list{left:calc(var(--pad-x) + 44px);top:calc(100% - 280px);bottom:0;border-left:1px dashed rgba(29,78,216,.7)}
+.guides .g-box{width:28px;height:28px;border-radius:6px;border:1px dashed var(--guard)}
+.guides .g-box.p{left:calc(50% + 60px);bottom:60px}
+.guides .g-box.s{left:calc(50% + 100px);bottom:60px}
+
+.toolbar{position:fixed;left:50%;transform:translateX(-50%);bottom:18px;display:flex;gap:10px}
+.toolbar button{min-height:36px;border-radius:999px;border:1px solid #d0cac4;background:#fff;
+  padding:0 14px;font-size:13px;cursor:pointer}
+.toolbar button[aria-pressed="true"]{background:var(--ink);color:#fff;border-color:var(--ink)}
+
+@media (prefers-reduced-motion: reduce){ .guides{transition:none !important} }
+</style>
+</head>
+<body>
+<main class="page" id="page">
+  <div class="topbar"><span>‹</span><span>歌单</span><span>···</span></div>
+
+  <div class="center">
+    <div class="cover" role="img" aria-label="歌单封面"></div>
+    <h1>深夜循环</h1>
+    <p class="meta">歌单 · 更新于 10月9日</p>
+    <div class="actions">
+      <button class="btn" type="button">
+        <svg class="icon-optical icon-play" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M6 4l14 8-14 8z" fill="currentColor"/></svg>
+        播放
+      </button>
+      <button class="btn ghost" type="button">随机播放</button>
+    </div>
+  </div>
+
+  <ul class="list">
+    <li class="list-item"><span class="idx">01</span>
+      <span><p class="title">回家路上单曲循环的那首歌</p><p class="sub">翻唱 · 轻摇滚</p></span>
+      <span class="ico"><svg class="icon-optical icon-star" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M12 3l2.7 5.8 6.3.8-4.6 4.3 1.2 6.1L12 17l-5.6 3 1.2-6.1L3 9.6l6.3-.8z" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></span>
+    </li>
+    <li class="list-item"><span class="idx">02</span>
+      <span><p class="title">Good Time</p><p class="sub">Owl City, Carly Rae Jepsen</p></span>
+      <span class="ico"><svg class="icon-optical icon-download" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M12 3v12m0 0l-4-4m4 4l4-4M5 20h14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></span>
+    </li>
+    <li class="list-item"><span class="idx">03</span>
+      <span><p class="title">Mother to Child</p><p class="sub">专辑 · 民谣</p></span>
+      <span class="ico"><svg class="icon-optical icon-star" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M12 3l2.7 5.8 6.3.8-4.6 4.3 1.2 6.1L12 17l-5.6 3 1.2-6.1L3 9.6l6.3-.8z" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></span>
+    </li>
+  </ul>
+
+  <div class="guides" id="guides" aria-hidden="true">
+    <i class="g-left"></i><i class="g-right"></i><i class="g-mid"></i>
+    <i class="g-list"></i><i class="g-box p"></i><i class="g-box s"></i>
+  </div>
+</main>
+
+<div class="toolbar">
+  <button type="button" id="btnGuides" aria-pressed="false">显示对齐线</button>
+</div>
+
+<script>
+(function(){
+  var btn = document.getElementById('btnGuides');
+  var guides = document.getElementById('guides');
+  btn.addEventListener('click', function(){
+    var on = guides.classList.toggle('on');
+    btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+  });
+})();
+</script>
+</body>
+</html>
